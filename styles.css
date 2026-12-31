@@ -26,7 +26,7 @@ nav{gap:36px;font-size:.95rem;font-weight:500}.pdf,.secondary,.primary,.toolbar 
 h1,.project h2,.bio h2{font:400 clamp(5.5rem,8vw,9rem)/1.07 var(--serif);letter-spacing:-.055em}
 h1{margin:.05em 0 .18em -.045em;text-shadow:0 3px 24px #0004}
 body[data-current=neon] h1{font:800 clamp(3.2rem,5.25vw,6rem)/1.08 'Segoe UI',Arial,sans-serif;letter-spacing:-.06em;margin:.21em 0 .3em -.04em;white-space:nowrap}
-body[data-current=tunshuiting] h1{font-size:clamp(4.6rem,6.6vw,7.4rem)}
+body[data-current=behind-the-falls] h1{font-size:clamp(4.6rem,6.6vw,7.4rem)}
 #lead{font-size:clamp(1.13rem,1.34vw,1.32rem);line-height:1.55;color:#dbe0de;max-width:24em;text-wrap:pretty;text-shadow:0 1px 5px #0005}
 .actions{gap:14px;margin-top:32px;flex-wrap:wrap}
 .primary{border:1px solid var(--gold);color:#171a18;background:var(--gold);width:max-content}
@@ -92,7 +92,7 @@ progress{width:100%;height:13px;accent-color:var(--gold)}
 header.open nav{display:flex}nav a.navlink{display:block;padding:11px 0;width:100%}nav .pdf{margin-top:11px}
 .landscape{inset:0 0 auto;height:clamp(268px,68vw,400px)}.landscape img{width:100%;object-position:center 55%}
 .landscape:after{background:linear-gradient(to top,var(--base) 0%,#0a1010d9 10%,#0a10102a 42%,transparent 65%),linear-gradient(25deg,#0a101077,transparent 58%)}
-.fore{padding-block:clamp(193px,48vw,306px) 36px;min-height:0}.intro{width:100%}h1,body[data-current=tunshuiting] h1{font-size:clamp(3.55rem,15vw,5.25rem);margin:.12em 0 .2em -.04em}
+.fore{padding-block:clamp(193px,48vw,306px) 36px;min-height:0}.intro{width:100%}h1,body[data-current=behind-the-falls] h1{font-size:clamp(3.55rem,15vw,5.25rem);margin:.12em 0 .2em -.04em}
 body[data-current=neon] h1{font-size:clamp(2.3rem,12vw,4.7rem);margin:.2em 0 .26em}
 .eyebrow{letter-spacing:.13em;font-size:.875rem;text-shadow:0 2px 6px #000}#lead{font-size:1.05rem;line-height:1.52;max-width:31em}
 .actions{margin-top:23px;gap:10px}.actions>*{font-size:.94rem;min-height:48px;gap:7px;padding:0 13px}.time{padding-left:8px;margin-left:1px}.actions svg{width:17px}
@@ -113,3 +113,18 @@ footer{align-items:flex-start;flex-direction:column;gap:13px;padding-block:26px}
 
 .bio .email{display:inline-block;margin-top:1rem;font-size:1.04rem;color:var(--gold);text-decoration:underline;text-underline-offset:.3em;text-decoration-color:#f2ce8b88;overflow-wrap:anywhere}
 .bio .email:hover{color:#fff3d8;text-decoration-color:currentColor}
+
+.otherNames{margin-top:.45rem;color:var(--soft);font-size:.94rem;line-height:1.55;letter-spacing:.015em}
+.otherNames [lang=zh-Hans]{font-family:"Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:.1em;color:var(--text)}
+.otherNames [aria-hidden]{color:var(--gold);margin-inline:.35em}
+body:not([data-current=neon]) h1{font-size:clamp(4.45rem,6.65vw,6.35rem);line-height:1.01;letter-spacing:-.043em;text-wrap:balance;max-width:9.4ch;margin:.14em 0 .23em -.04em}
+body[data-current=behind-the-falls] h1{max-width:9ch}
+@media(min-width:761px) and (max-width:1120px){
+  .tileName{font-size:clamp(1.33rem,2.52vw,1.72rem)}
+  body:not([data-current=neon]) h1{font-size:clamp(3.9rem,7.3vw,4.7rem)}
+}
+@media(max-width:760px){
+  body:not([data-current=neon]) h1{font-size:clamp(3.12rem,14vw,4.65rem);max-width:9.5ch;margin:.17em 0 .24em -.035em}
+  .otherNames{font-size:.9rem}
+  .tileName{font-size:clamp(1.52rem,6.8vw,1.88rem)}
+}
