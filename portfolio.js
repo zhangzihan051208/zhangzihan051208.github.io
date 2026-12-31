@@ -172,7 +172,7 @@ async function showReel(){
 }
 async function bundle(key,signal){
   const read=async file=>{
-    const r=await fetch('play/'+file+(key==='falls'?'?v=123':''),{signal});
+    const r=await fetch('play/'+file+(key==='falls'?'?v=123':'?v=124'),{signal});
     if(!r.ok)throw Error(file+' returned HTTP '+r.status);return r;
   };
   const manifest=await(await read(key+'.json')).json();
