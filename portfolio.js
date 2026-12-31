@@ -4,8 +4,8 @@ const $$=selector=>[...document.querySelectorAll(selector)];
 const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const games=[
   {
-    key:'seven-stars-below',legacy:'guihang',title:'Seven Stars Below',zh:'七星',de:'Sieben Sterne in der Tiefe',kind:'Open-world adventure',scene:'summit',icon:'play',action:'Watch gameplay',time:'1:23',
-    alt:'An explorer between lanterns on a misty mountain pass',
+    key:'seven-stars-below',legacy:'guihang',title:'Seven Stars Below',zh:'七星',de:'Sieben Sterne in der Tiefe',kind:'Open-world adventure',scene:'tomb',icon:'play',action:'Watch gameplay',time:'1:23',
+    alt:'An expedition beneath the bronze star dial',
     lead:'Follow a mountain trail into a buried world where seven coffins mirror the stars above a gate.',
     heading:'A constellation under the mountain',
     text:[
@@ -13,11 +13,11 @@ const games=[
       'I designed the open world around 32 regions and 51 routes. I directed AI coding agents to check the routes with Python. In Unity, I reviewed each fixed camera angle and adjusted the lighting so players could spot the exits.'
     ],
     meta:['Unity / C#','Blender','World design'],
-    shots:[['tomb','The seven coffins and the bronze star chart'],['cliff','A path along the cliff beneath the cypress roots'],['village','A quiet approach to the village'],['cave','Rowing by lantern light through the tunnel'],['summit','The lanterns on the mountain pass']]
+    shots:[["tomb", "The seven coffins and the bronze star dial"], ["bell", "The expedition beneath the bronze bell"], ["cranes", "Two bronze cranes guard the offering table"]]
   },
   {
-    key:'neon',title:'NEON DRIFT',kind:'Isometric action roguelite',scene:'neon',icon:'windows',action:'Download demo',
-    alt:'Concept artwork of the flooded district suspended above the city',
+    key:'neon',title:'NEON DRIFT',kind:'Isometric action roguelite',scene:'station',icon:'windows',action:'Download demo',
+    alt:'The Drain King and a lone player exchanging fire at Pump Station 4',
     lead:'Shoot your way through the flooded district. When the mech opens the sluices, turn the water against it.',
     heading:'Fighting with the room',
     text:[
@@ -25,7 +25,7 @@ const games=[
       'At Pump Station 4, the floor floods during the boss fight. I placed the transformer away from the safest firing position. Hacking it at the right moment lets players electrify the water under the Drain King.'
     ],
     meta:['Unity / C#','Combat design','Windows x64'],
-    shots:[['street','Flooded district · standard combat room'],['station','Pump Station 4 · Drain King arena'],['neon','Flooded district · cover concept art']]
+    shots:[["station", "A firefight with the Drain King at Pump Station 4"]]
   },
   {
     key:'behind-the-falls',legacy:'tunshuiting',title:'Behind the Falls',zh:'飞瀑',de:'Hinter dem Wasserfall',kind:'Puzzle platformer',scene:'buddha',icon:'gamepad',action:'Play in browser',
@@ -37,7 +37,7 @@ const games=[
       'At the western falls, the wheel changes the flow from a carved mask. The player can see the new ledge from the controls, then walk straight into the space the water occupied.'
     ],
     meta:['JavaScript','Canvas','Puzzle design'],
-    shots:[['falls','Water pouring from the bronze mask'],['ledge','The route after diverting the water'],['tree','A passage between the roots'],['sphere','The armillary sphere on the bridge'],['buddha','The reclining Buddha and the distant falls']]
+    shots:[["buddha", "The reclining Buddha and the distant falls"], ["falls", "The diversion wheel beneath the bronze mask"]]
   }
 ];
 const modal=$('#modal'), panel=$('#panel'), trigger=$('#mainAction');
@@ -46,7 +46,7 @@ function textOf(selector,value){$(selector).textContent=value}
 function photo(index) {
   slide=index;
   const shots=games[current].shots, [name,desc]=shots[slide];
-  $('#frame').src='media/'+name+'.webp'; $('#frame').alt=games[current].title+' — '+desc;
+  $('#frame').src='media/'+name+'.webp?v=125'; $('#frame').alt=games[current].title+' — '+desc;
   textOf('#caption',desc);textOf('#galleryDots',(slide+1)+' / '+shots.length);
   $$('#strip button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
   if(modal.open && modal.dataset.view==='photo'){
@@ -58,15 +58,17 @@ function select(index){
   current=index;
   const g=games[index];document.body.dataset.current=g.key;
   $$('.tiles button').forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
-  $('#scene').src='media/'+g.scene+'.webp';$('#scene').alt=g.alt+' in '+g.title;
+  $('#scene').src='media/'+g.scene+'.webp?v=125';$('#scene').alt=g.alt+' in '+g.title;
   textOf('#tagline',g.kind);textOf('#gameTitle',g.title);textOf('#lead',g.lead);
   trigger.innerHTML=svg(g.icon)+g.action+(g.time?'<span class="time">'+g.time+'</span>':'');
   $('#story').innerHTML='<p class="eyebrow">'+g.title+' / Design notes</p>'+(g.zh?'<div class="otherNames"><span lang="zh-Hans">'+g.zh+'</span><span aria-hidden="true"> / </span><span lang="de">'+g.de+'</span></div>':'')+'<h2>'+g.heading+'</h2>'+g.text.map(t=>'<p>'+t+'</p>').join('')+'<div class="metaRow">'+g.meta.map(t=>'<span>'+t+'</span>').join('')+'</div><button class="primary">'+svg(g.icon)+g.action+'</button>';
   $('#story button').onclick=action;
   $('#strip').replaceChildren();
+  $('#strip').style.display=g.shots.length>1?'':'none';
+  $('#galleryDots').hidden=g.shots.length<2;
   g.shots.forEach(([name,desc],i)=>{
     const b=document.createElement('button');b.setAttribute('aria-label',desc);
-    b.innerHTML='<img loading="lazy" src="media/'+name+'.webp" alt="">';b.onclick=()=>photo(i);
+    b.innerHTML='<img loading="lazy" src="media/'+name+'.webp?v=125" alt="">';b.onclick=()=>photo(i);
     $('#strip').append(b);
   });
   photo(0);
@@ -118,13 +120,15 @@ document.addEventListener('keydown',e=>{
 });
 $('#viewer').onclick=()=>{
   openPanel('photo',$('#caption').textContent,'<img class="zoom" alt=""><div class="toolbar"><button>Previous</button><button>Next</button></div>');
-  photo(slide);$('#panel button:first-child').onclick=()=>changePhoto(-1);
+  photo(slide);
+  if(games[current].shots.length===1){$('#panel .toolbar').style.display='none';return}
+  $('#panel button:first-child').onclick=()=>changePhoto(-1);
   $('#panel button:last-child').onclick=()=>changePhoto(1);
 };
 let reelUrl;
 async function showReel(){
   const chapters=[['Mountain pass',0],['East Well',17.4],['Seven coffins',40.4],['Serpent',60.4],['Return',69.4]];
-  openPanel('video','Seven Stars Below · Gameplay reel','<div class="cinema"><video playsinline poster="media/summit.webp" aria-label="Seven Stars Below gameplay with English annotations"></video><div class="loadFilm"><span role="status">Loading gameplay…</span><progress aria-label="Gameplay loading"></progress></div></div><div class="toolbar">'+chapters.map(([name])=>'<button>'+name+'</button>').join('')+'<a href="media/guihang.mp4?v=121" download="Seven-Stars-Below-Gameplay-720p.mp4">Save MP4</a></div><p class="explain">In-engine footage from several development builds, captured with scripted inputs. English notes are embedded in the video.</p>');
+  openPanel('video','Seven Stars Below · Gameplay reel','<div class="cinema"><video playsinline poster="media/tomb.webp?v=125" aria-label="Seven Stars Below gameplay with English annotations"></video><div class="loadFilm"><span role="status">Loading gameplay…</span><progress aria-label="Gameplay loading"></progress></div></div><div class="toolbar">'+chapters.map(([name])=>'<button>'+name+'</button>').join('')+'<a href="media/guihang.mp4?v=121" download="Seven-Stars-Below-Gameplay-720p.mp4">Save MP4</a></div><p class="explain">In-engine footage from several development builds, captured with scripted inputs. English notes are embedded in the video.</p>');
   const v=panel.querySelector('video'), buttons=$$('#panel button'), load=$('#panel .loadFilm'), meter=load.querySelector('progress');
   const label=load.querySelector('span');
   let chosen=0;
@@ -224,11 +228,11 @@ function demoFallback(err,step){
     return;
   }
   playable=null;
-  openPanel('preview','Behind the Falls · Gameplay preview','<img class="demoStill" src="media/falls.webp" alt="Behind the Falls, the water wheel and the bronze mask"><p class="explain" role="alert">The interactive demo couldn’t start. This is the West Falls puzzle in the game. Turn the wheel to reveal the ledge.</p><div class="toolbar"><button id="stillToggle">Show the hidden ledge</button><button id="again">Try again</button></div>');
+  openPanel('preview','Behind the Falls · Gameplay preview','<img class="demoStill" src="media/falls.webp?v=125" alt="Behind the Falls, the water wheel and the bronze mask"><p class="explain" role="alert">The interactive demo couldn’t start. This is the West Falls puzzle in the game. Turn the wheel to reveal the ledge.</p><div class="toolbar"><button id="stillToggle">Show the hidden ledge</button><button id="again">Try again</button></div>');
   const still=$('.demoStill');
   $('#stillToggle').onclick=()=>{
     const reveal=still.src.includes('falls.webp');
-    still.src=reveal?'media/ledge.webp':'media/falls.webp';
+    still.src=reveal?'media/ledge.webp':'media/falls.webp?v=125';
     still.alt=reveal?'The exposed ledge after the water is diverted':'Water pouring from the bronze mask';
     $('#stillToggle').textContent=reveal?'Show the waterfall':'Show the hidden ledge';
   };
