@@ -1,0 +1,255 @@
+'use strict';
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+const games=[
+  {
+    key:'guihang',title:'Guihang',kind:'Open-world adventure',scene:'summit',icon:'play',action:'Watch gameplay',time:'1:23',
+    alt:'An explorer between lanterns on a misty mountain pass',
+    lead:'Follow a mountain trail into a buried world where seven coffins mirror the stars above a gate.',
+    heading:'A constellation under the mountain',
+    text:[
+      'I wanted the player to look up before looking for a key. The bronze chart above the gate maps the seven coffins on the floor. Moving between the two views turns the room itself into the puzzle.',
+      'I designed the open world around 32 regions and 51 routes. I directed AI coding agents to check the routes with Python. In Unity, I reviewed each fixed camera angle and adjusted the lighting so players could spot the exits.'
+    ],
+    meta:['Unity / C#','Blender','World design'],
+    shots:[['tomb','The seven coffins and the bronze star chart'],['cliff','A path along the cliff beneath the cypress roots'],['village','A quiet approach to the village'],['cave','Rowing by lantern light through the tunnel'],['summit','The lanterns on the mountain pass']]
+  },
+  {
+    key:'neon',title:'NEON DRIFT',kind:'Isometric action roguelite',scene:'neon',icon:'windows',action:'Download demo',
+    alt:'Concept artwork of the flooded district suspended above the city',
+    lead:'Shoot your way through the flooded district. When the mech opens the sluices, turn the water against it.',
+    heading:'Fighting with the room',
+    text:[
+      'I designed the first chapter around a change of distance. Gunfire keeps a crowd back, but melee kills restore ammo. Every empty magazine gives the player a reason to close in.',
+      'At Pump Station 4, the floor floods during the boss fight. I placed the transformer away from the safest firing position. Hacking it at the right moment lets players electrify the water under the Drain King.'
+    ],
+    meta:['Unity / C#','Combat design','Windows x64'],
+    shots:[['street','Flooded district · standard combat room'],['station','Pump Station 4 · Drain King arena'],['neon','Flooded district · cover concept art']]
+  },
+  {
+    key:'tunshuiting',title:'Tunshuiting',kind:'Puzzle platformer',scene:'buddha',icon:'gamepad',action:'Play in browser',
+    alt:'A reclining stone Buddha below a waterfall in the forest',
+    lead:'Trace the flow of water through a mountain ruin. A turn of the wheel reveals a path behind the falls.',
+    heading:'A waterfall becomes a doorway',
+    text:[
+      'I designed a side-scrolling ruin with 100 rooms for three explorers. I drew attention to interactive objects with warm bronze against the cooler stone and water.',
+      'At the western falls, the wheel changes the flow from a carved mask. The player can see the new ledge from the controls, then walk straight into the space the water occupied.'
+    ],
+    meta:['JavaScript','Canvas','Puzzle design'],
+    shots:[['falls','Water pouring from the bronze mask'],['ledge','The route after diverting the water'],['tree','A passage between the roots'],['sphere','The armillary sphere on the bridge'],['buddha','The reclining Buddha and the distant falls']]
+  }
+];
+const modal=$('#modal'), panel=$('#panel'), trigger=$('#mainAction');
+let current=0, slide=0, controller, activeUrl;
+function textOf(selector,value){$(selector).textContent=value}
+function photo(index) {
+  slide=index;
+  const shots=games[current].shots, [name,desc]=shots[slide];
+  $('#frame').src='media/'+name+'.webp'; $('#frame').alt=desc;
+  textOf('#caption',desc);textOf('#galleryDots',(slide+1)+' / '+shots.length);
+  $$('#strip button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  if(modal.open && modal.dataset.view==='photo'){
+    $('#panel .zoom').src=$('#frame').src;$('#panel .zoom').alt=desc;
+    textOf('#modalTitle',desc);
+  }
+}
+function select(index){
+  current=index;
+  const g=games[index];document.body.dataset.current=g.key;
+  $$('.tiles button').forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
+  $('#scene').src='media/'+g.scene+'.webp';$('#scene').alt=g.alt;
+  textOf('#tagline',g.kind);textOf('#gameTitle',g.title);textOf('#lead',g.lead);
+  trigger.innerHTML=svg(g.icon)+g.action+(g.time?'<span class="time">'+g.time+'</span>':'');
+  $('#story').innerHTML='<p class="eyebrow">'+g.title+' / Design notes</p><h2>'+g.heading+'</h2>'+g.text.map(t=>'<p>'+t+'</p>').join('')+'<div class="metaRow">'+g.meta.map(t=>'<span>'+t+'</span>').join('')+'</div><button class="primary">'+svg(g.icon)+g.action+'</button>';
+  $('#story button').onclick=action;
+  $('#strip').replaceChildren();
+  g.shots.forEach(([name,desc],i)=>{
+    const b=document.createElement('button');b.setAttribute('aria-label',desc);
+    b.innerHTML='<img loading="lazy" src="media/'+name+'.webp" alt="">';b.onclick=()=>photo(i);
+    $('#strip').append(b);
+  });
+  photo(0);
+}
+function topScroll(){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+function readHash(){
+  const key=location.hash.slice(1).toLowerCase(), index=games.findIndex(g=>g.key===key);
+  if(index>=0){select(index);topScroll()}
+  else if(key==='home'||!key){select(0);topScroll()}
+}
+function menu(open){
+  $('header').classList.toggle('open',open);$('#menuButton').setAttribute('aria-expanded',String(open));
+  $('#menuButton').innerHTML=svg(open?'close':'menu');
+}
+$('#menuButton').onclick=()=>menu(!$('header').classList.contains('open'));
+document.addEventListener('click',e=>{if($('header').classList.contains('open')&&!e.composedPath().includes($('#menuButton'))) menu(false)});
+$$('.tiles button').forEach((b,i)=>b.onclick=()=>{
+  history.pushState(null,'','#'+games[i].key);
+  select(i);trigger.focus({preventScroll:true});topScroll();
+});
+window.addEventListener('hashchange',readHash);
+select(0);if(location.hash) readHash();
+function openPanel(type,title,contents){
+  modal.dataset.view=type;textOf('#modalTitle',title);
+  panel.innerHTML=contents;$('#full').hidden=type!=='play';
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+}
+function closePanel(){modal.close()}
+$('#exit').onclick=closePanel;
+modal.addEventListener('click',e=>{
+  if(e.target!==modal)return;
+  const r=modal.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePanel()
+});
+modal.addEventListener('close',()=>{
+  controller?.abort();controller=null;
+  panel.querySelector('video')?.pause();panel.replaceChildren();
+  const url=activeUrl;activeUrl=null;
+  if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
+});
+function changePhoto(delta){const n=games[current].shots.length; photo((slide+delta+n)%n)}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')menu(false);
+  if(modal.open&&modal.dataset.view==='photo'){
+    if(e.key==='ArrowRight')changePhoto(1);
+    if(e.key==='ArrowLeft')changePhoto(-1);
+  }
+});
+$('#viewer').onclick=()=>{
+  openPanel('photo',$('#caption').textContent,'<img class="zoom" alt=""><div class="toolbar"><button>Previous</button><button>Next</button></div>');
+  photo(slide);$('#panel button:first-child').onclick=()=>changePhoto(-1);
+  $('#panel button:last-child').onclick=()=>changePhoto(1);
+};
+let reelUrl;
+async function showReel(){
+  const chapters=[['Mountain pass',0],['East Well',17.4],['Seven coffins',40.4],['Serpent',60.4],['Return',69.4]];
+  openPanel('video','Guihang · Gameplay reel','<div class="cinema"><video playsinline poster="media/summit.webp" aria-label="Guihang gameplay with English annotations"></video><div class="loadFilm"><span role="status">Loading gameplay…</span><progress aria-label="Gameplay loading"></progress></div></div><div class="toolbar">'+chapters.map(([name])=>'<button>'+name+'</button>').join('')+'<a href="media/guihang.mp4" download="Guihang-Gameplay-720p.mp4">Save MP4</a></div><p class="explain">In-engine footage from several development builds, captured with scripted inputs. English notes are embedded in the video.</p>');
+  const v=panel.querySelector('video'), buttons=$$('#panel button'), load=$('#panel .loadFilm'), meter=load.querySelector('progress');
+  const label=load.querySelector('span');
+  let chosen=0;
+  function mark(i){ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j))) }
+  function play(){v.currentTime=chapters[chosen][1];v.play().catch(()=>{})}
+  mark(0);
+  buttons.forEach((b,i)=>b.onclick=()=>{
+    chosen=i;mark(i);
+    if(v.readyState>=1)play();
+    else label.textContent='Loading '+chapters[i][0]+'…';
+  });
+  controller=new AbortController();
+  const signal=controller.signal;
+  try{
+    // This host returns a whole file to byte-range requests. A local media URL makes every chapter seekable.
+    if(!reelUrl){
+      const response=await fetch('media/guihang.mp4',{signal});
+      if(!response.ok)throw Error('Missing reel');
+      const reader=response.body.getReader(), chunks=[];
+      const total=Number(response.headers.get('Content-Length'));
+      let done=0;
+      if(total>0){meter.max=total;meter.value=0}
+      for(;;){
+        const {value,done:end}=await reader.read();
+        if(end)break;
+        chunks.push(value);done+=value.byteLength;
+        if(total>0)meter.value=done;
+      }
+      if(signal.aborted)return;
+      if(total>0&&done!==total)throw Error('Incomplete file');
+      reelUrl=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));
+    }
+    v.onloadedmetadata=()=>{
+      if(signal.aborted)return;
+      v.controls=true;load.hidden=true;play();
+      v.ontimeupdate=()=>{let index=0;for(let i=1;i<chapters.length;i++)if(v.currentTime>=chapters[i][1])index=i;mark(index)};
+    };
+    v.onerror=()=>{load.hidden=false;meter.hidden=true;label.textContent='Try Save MP4 to watch the reel on your device.'};
+    $('#panel .toolbar a').href=reelUrl;
+    v.src=reelUrl;
+  }catch(e){
+    if(signal.aborted)return;
+    meter.hidden=true;label.textContent='Could not load the video. Try Save MP4 or reopen the reel.';
+  }
+}
+async function bundle(key,signal){
+  const read=async file=>{
+    const r=await fetch('play/'+file,{signal});
+    if(!r.ok)throw Error('Missing download');return r;
+  };
+  const manifest=await(await read(key+'.json')).json();
+  const bytes=new Uint8Array(manifest.bytes);
+  const meter=panel.querySelector('progress'),out=panel.querySelector('output');
+  meter.max=manifest.bytes;
+  let next=0,done=0;
+  async function worker(){
+    while(next<manifest.parts.length){
+      const i=next++;
+      const part=manifest.parts[i];
+      if(!/^(neon|falls)-[0-9]+\.bin$/.test(part))throw Error('Invalid filename');
+      let offset=i*12*1024*1024;
+      const r=await read(part);const reader=r.body.getReader();
+      for(;;){
+        const {done:end,value}=await reader.read();
+        if(end)break;
+        bytes.set(value,offset);offset+=value.byteLength;done+=value.byteLength;meter.value=done;
+        out.textContent='Loading '+(done/1e6).toFixed(1)+' of '+(manifest.bytes/1e6).toFixed(1)+' MB';
+      }
+      if(offset!==Math.min((i+1)*12*1024*1024,manifest.bytes))throw Error('Incomplete file');
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  if(done!==manifest.bytes)throw Error('Wrong file size');
+  if(crypto.subtle){
+    out.textContent='Verifying download…';
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==manifest.sha256)throw Error('Data mismatch');
+  }
+  return bytes;
+}
+let playable;
+function browserGame(){
+  const stages=[['West Falls','westfalls'],['Mist Walk','mistwalk'],['Sluice','sluice']];
+  openPanel('play','Tunshuiting · Browser demo','<iframe title="Tunshuiting game" sandbox="allow-scripts" allow="fullscreen; autoplay"></iframe><div class="toolbar">'+stages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><p class="explain">Click inside the game to use the keyboard. A / D to move, Space to jump, E to interact, W / S to climb. At West Falls, press E to turn the wheel. The game interface is in Chinese. Switching scenes resets the demo.</p>');
+  const frame=$('#panel iframe');
+  const buttons=$$('#panel button');
+  function loadStage(i){
+    const fresh=frame.cloneNode(false);
+    fresh.onload=()=>fresh.focus();
+    fresh.src=playable+'#'+stages[i][1];
+    $('#panel iframe').replaceWith(fresh);
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>loadStage(i));
+  $('#full').hidden=!document.fullscreenEnabled;
+  $('#full').onclick=async()=>{const f=$('#panel iframe');await f.requestFullscreen();f.focus()};
+  loadStage(0);
+}
+async function startDemo(isWindows){
+  if(!isWindows && playable){browserGame();return}
+  controller?.abort();controller=new AbortController();
+  const signal=controller.signal;
+  const title=isWindows?'NEON DRIFT · Windows x64':'Tunshuiting · Browser demo';
+  const heading=isWindows?'Chapter One · Flooded District':'West Falls';
+  const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'Use a desktop browser and keyboard. The game opens at the waterfall. Press E to turn the wheel.';
+  openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'The in-game text is in Chinese. Use a current version of Chrome, Edge, Firefox or Safari.')+'</small></div>');
+  try{
+    const data=await bundle(isWindows?'neon':'falls',signal);
+    if(signal.aborted)return;
+    if(isWindows){
+      activeUrl=URL.createObjectURL(new Blob([data],{type:'application/zip'}));
+      $('#status').innerHTML='<p>Your download is ready. If it did not start, use the button below.</p><a class="primary" download="Neon-Drift-Demo-Windows-x64.zip">'+svg('windows')+'Save ZIP · '+Math.round(data.length/1e6)+' MB</a>';
+      const a=$('#status a');a.href=activeUrl;a.click();
+    }else{
+      const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const html=await new Response(stream).blob();if(signal.aborted)return;
+      playable=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));browserGame();
+    }
+  }catch(e){
+    if(signal.aborted)return;
+    controller.abort();
+    $('#status').innerHTML='<p role="alert">The files could not be loaded. Check your connection or try a current desktop browser.</p><button class="primary">Try again</button>';
+    $('#status button').onclick=()=>startDemo(isWindows);
+  }
+}
+function action(){if(!current)showReel();else startDemo(current===1)}
+trigger.addEventListener('click',action);
+
