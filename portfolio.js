@@ -172,8 +172,8 @@ async function showReel(){
 }
 async function bundle(key,signal){
   const read=async file=>{
-    const r=await fetch('play/'+file,{signal});
-    if(!r.ok)throw Error('Missing download');return r;
+    const r=await fetch('play/'+file+(key==='falls'?'?v=123':''),{signal});
+    if(!r.ok)throw Error(file+' returned HTTP '+r.status);return r;
   };
   const manifest=await(await read(key+'.json')).json();
   const bytes=new Uint8Array(manifest.bytes);
@@ -193,7 +193,7 @@ async function bundle(key,signal){
         bytes.set(value,offset);offset+=value.byteLength;done+=value.byteLength;meter.value=done;
         out.textContent='Loading '+(done/1e6).toFixed(1)+' of '+(manifest.bytes/1e6).toFixed(1)+' MB';
       }
-      if(offset!==Math.min((i+1)*12*1024*1024,manifest.bytes))throw Error('Incomplete file');
+      if(offset!==Math.min((i+1)*12*1024*1024,manifest.bytes))throw Error(part+' returned an incomplete response ('+offset+' cumulative bytes)');
     }
   }
   await Promise.all([worker(),worker(),worker()]);
@@ -201,19 +201,64 @@ async function bundle(key,signal){
   if(crypto.subtle){
     out.textContent='Verifying download…';
     const hash=await crypto.subtle.digest('SHA-256',bytes);
-    if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==manifest.sha256)throw Error('Data mismatch');
+    if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==manifest.sha256)throw Error(key+' failed SHA-256 integrity verification');
   }
   return bytes;
 }
-let playable;
-function browserGame(){
+let playable,gameTimer,gameListener;
+const directGame='play/direct/index.html?v=123';
+function endGameWatch(){
+  clearTimeout(gameTimer);
+  if(gameListener)window.removeEventListener('message',gameListener);
+  gameListener=null;
+}
+modal.addEventListener('close',endGameWatch);
+function demoFallback(err,step){
+  endGameWatch();
+  console.error('[Behind the Falls] '+step,err);
+  if(!modal.open)return;
+  if(playable!==directGame){
+    if(playable?.startsWith('blob:')) URL.revokeObjectURL(playable);
+    playable=directGame;
+    browserGame(windowStage);
+    return;
+  }
+  playable=null;
+  openPanel('preview','Behind the Falls · Gameplay preview','<img class="demoStill" src="media/falls.webp" alt="Behind the Falls, the water wheel and the bronze mask"><p class="explain" role="alert">The interactive demo couldn’t start. This is the West Falls puzzle in the game. Turn the wheel to reveal the ledge.</p><div class="toolbar"><button id="stillToggle">Show the hidden ledge</button><button id="again">Try again</button></div>');
+  const still=$('.demoStill');
+  $('#stillToggle').onclick=()=>{
+    const reveal=still.src.includes('falls.webp');
+    still.src=reveal?'media/ledge.webp':'media/falls.webp';
+    still.alt=reveal?'The exposed ledge after the water is diverted':'Water pouring from the bronze mask';
+    $('#stillToggle').textContent=reveal?'Show the waterfall':'Show the hidden ledge';
+  };
+  $('#again').onclick=()=>startDemo(false);
+}
+let windowStage=0;
+function browserGame(initialStage=0){
   const stages=[['West Falls','westfalls'],['Mist Walk','mistwalk'],['Sluice','sluice']];
   openPanel('play','Behind the Falls · Browser demo','<iframe title="Behind the Falls game" sandbox="allow-scripts" allow="fullscreen; autoplay"></iframe><div class="toolbar">'+stages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><p class="explain">Click inside the game to use the keyboard. A / D to move, Space to jump, E to interact, W / S to climb. At West Falls, press E to turn the wheel. The game interface is in Chinese. Switching scenes resets the demo.</p>');
   const frame=$('#panel iframe');
   const buttons=$$('#panel button');
   function loadStage(i){
+    endGameWatch();
+    windowStage=i;
     const fresh=frame.cloneNode(false);
-    fresh.onload=()=>fresh.focus();
+    const source=playable===directGame?'direct page':'compressed game';
+    fresh.dataset.route=playable===directGame?'direct':'compressed';
+    const progress=$('#gameProgress');
+    progress.hidden=false;
+    progress.textContent=playable===directGame?'Opening the alternate game page…':'Starting the game…';
+    gameListener=e=>{
+      if(e.source!==fresh.contentWindow || !modal.open || !fresh.isConnected)return;
+      if(e.data?.kind==='falls-ready' && e.data.stage==='#'+stages[i][1]){
+        progress.hidden=true;fresh.dataset.ready='true';fresh.focus();endGameWatch();
+      }else if(e.data?.kind==='falls-error')demoFallback(new Error(String(e.data.reason).slice(0,200)),source+' initialization failed');
+    };
+    window.addEventListener('message',gameListener);
+    gameTimer=setTimeout(()=>demoFallback(new Error('No ready message from the scene within 50 seconds'),source+' timeout'),50000);
+    fresh.onerror=()=>{if(fresh.isConnected)demoFallback(new Error('Browser blocked the game frame'),source);};
+    fresh.onload=()=>{if(fresh.isConnected)fresh.focus()};
     fresh.src=playable+'#'+stages[i][1];
     $('#panel iframe').replaceWith(fresh);
     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
@@ -221,10 +266,12 @@ function browserGame(){
   buttons.forEach((b,i)=>b.onclick=()=>loadStage(i));
   $('#full').hidden=!document.fullscreenEnabled;
   $('#full').onclick=async()=>{const f=$('#panel iframe');await f.requestFullscreen();f.focus()};
-  loadStage(0);
+  const progress=document.createElement('p');progress.id='gameProgress';progress.setAttribute('role','status');
+  panel.insertBefore(progress,frame);
+  loadStage(initialStage);
 }
 async function startDemo(isWindows){
-  if(!isWindows && playable){browserGame();return}
+  if(!isWindows){windowStage=0;if(playable){browserGame();return}}
   controller?.abort();controller=new AbortController();
   const signal=controller.signal;
   const title=isWindows?'NEON DRIFT · Windows x64':'Behind the Falls · Browser demo';
@@ -232,6 +279,7 @@ async function startDemo(isWindows){
   const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'Use a desktop browser and keyboard. The game opens at the waterfall. Press E to turn the wheel.';
   openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'The in-game text is in Chinese. Use a current version of Chrome, Edge, Firefox or Safari.')+'</small></div>');
   try{
+    if(!isWindows && typeof DecompressionStream!=='function')throw new Error('DecompressionStream is unavailable in this browser');
     const data=await bundle(isWindows?'neon':'falls',signal);
     if(signal.aborted)return;
     if(isWindows){
@@ -239,13 +287,17 @@ async function startDemo(isWindows){
       $('#status').innerHTML='<p>Your download is ready. If it did not start, use the button below.</p><a class="primary" download="Neon-Drift-Demo-Windows-x64.zip">'+svg('windows')+'Save ZIP · '+Math.round(data.length/1e6)+' MB</a>';
       const a=$('#status a');a.href=activeUrl;a.click();
     }else{
+      $('#status output').textContent='Opening the game…';
       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
       const html=await new Response(stream).blob();if(signal.aborted)return;
+      if(!html.size)throw new Error('Gzip decompression produced an empty page');
       playable=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));browserGame();
     }
   }catch(e){
     if(signal.aborted)return;
-    controller.abort();
+    controller?.abort();
+    if(!isWindows){demoFallback(e,'Download, verification or decompression failed, using direct page');return}
+    console.error('[NEON DRIFT] Download failed',e);
     $('#status').innerHTML='<p role="alert">The files could not be loaded. Check your connection or try a current desktop browser.</p><button class="primary">Try again</button>';
     $('#status button').onclick=()=>startDemo(isWindows);
   }

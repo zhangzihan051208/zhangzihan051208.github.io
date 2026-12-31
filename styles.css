@@ -128,3 +128,7 @@ body[data-current=behind-the-falls] h1{max-width:9ch}
   .otherNames{font-size:.9rem}
   .tileName{font-size:clamp(1.52rem,6.8vw,1.88rem)}
 }
+
+#gameProgress{padding:9px 20px;font-size:.95rem;color:var(--gold)}
+.demoStill{width:100%;aspect-ratio:16/9;object-fit:contain;max-height:58dvh;margin-bottom:16px}
+#modal[data-view=preview] .explain{padding-bottom:0}
