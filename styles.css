@@ -185,3 +185,31 @@ body[data-current=behind-the-falls] h1{max-width:9ch}
 .bio .contactLinks .email{margin-top:0;max-width:100%}
 .bio .github{white-space:nowrap}
 .bio .contactLinks a:focus-visible{outline:2px solid currentColor;outline-offset:6px}
+/* Keep both NEON actions visible, with the project notes on a separate line. */
+body[data-current=neon] .actions{container-type:inline-size}
+body[data-current=neon] .intro .actions>a[href="#project"]{
+  flex:0 0 100%;justify-content:flex-start;background:none;border:0;
+  padding:0;min-height:34px;color:var(--gold);font-size:.95rem;gap:.45em
+}
+body[data-current=neon] .intro .actions>a[href="#project"]::after{content:"↓"}
+body[data-current=neon] .intro .actions>a[href="#project"]:hover{text-decoration:underline}
+.neonActions{margin-top:24px}
+.story .neonActions .primary{margin:0}
+body[data-current=neon] .actions button{white-space:nowrap;gap:8px;padding:0 15px}
+body[data-current=neon] .actions .time{border-color:#e9dfc855;padding-left:9px}
+@container(max-width:445px){
+  body[data-current=neon] .actions button{font-size:.92rem;padding:0 10px;gap:6px;flex:1}
+  body[data-current=neon] .actions button .time{display:none}
+}
+@container(max-width:365px){
+  body[data-current=neon] .actions button{font-size:.88rem;padding:0 7px;gap:5px}
+  body[data-current=neon] .actions button svg{width:16px}
+}
+@container(max-width:319px){
+  body[data-current=neon] .actions button{flex-basis:100%}
+}
+@media(max-width:640px){
+  dialog[data-view=video] .toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px}
+  dialog[data-view=video] .toolbar>*{min-height:44px;padding:0 6px}
+  dialog[data-view=video] .toolbar a:nth-child(odd){grid-column:1/-1}
+}

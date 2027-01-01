@@ -62,7 +62,17 @@ function select(index){
   textOf('#tagline',g.kind);textOf('#gameTitle',g.title);textOf('#lead',g.lead);
   trigger.innerHTML=svg(g.icon)+g.action+(g.time?'<span class="time">'+g.time+'</span>':'');
   $('#story').innerHTML='<p class="eyebrow">'+g.title+' / Design notes</p>'+(g.zh?'<div class="otherNames"><span lang="zh-Hans">'+g.zh+'</span><span aria-hidden="true"> / </span><span lang="de">'+g.de+'</span></div>':'')+'<h2>'+g.heading+'</h2>'+g.text.map(t=>'<p>'+t+'</p>').join('')+'<div class="metaRow">'+g.meta.map(t=>'<span>'+t+'</span>').join('')+'</div><button class="primary">'+svg(g.icon)+g.action+'</button>';
+  const watch=$('#neonWatch');
+  watch.hidden=g.key!=='neon';
   $('#story button').onclick=action;
+  if(!watch.hidden){
+    const row=document.createElement('div'), replay=watch.cloneNode(true);
+    row.className='actions neonActions';
+    replay.removeAttribute('id');
+    replay.onclick=()=>showReel('neon');
+    row.append($('#story button'),replay);
+    $('#story').append(row);
+  }
   $('#strip').replaceChildren();
   $('#strip').style.display=g.shots.length>1?'':'none';
   $('#galleryDots').hidden=g.shots.length<2;
@@ -125,10 +135,29 @@ $('#viewer').onclick=()=>{
   $('#panel button:first-child').onclick=()=>changePhoto(-1);
   $('#panel button:last-child').onclick=()=>changePhoto(1);
 };
-let reelUrl;
-async function showReel(){
-  const chapters=[['Mountain pass',0],['East Well',17.4],['Seven coffins',40.4],['Serpent',60.4],['Return',69.4]];
-  openPanel('video','Seven Stars Below · Gameplay reel','<div class="cinema"><video playsinline poster="media/tomb.webp?v=125" aria-label="Seven Stars Below gameplay with English annotations"></video><div class="loadFilm"><span role="status">Loading gameplay…</span><progress aria-label="Gameplay loading"></progress></div></div><div class="toolbar">'+chapters.map(([name])=>'<button>'+name+'</button>').join('')+'<a href="media/guihang.mp4?v=121" download="Seven-Stars-Below-Gameplay-720p.mp4">Save MP4</a></div><p class="explain">In-engine footage from several development builds, captured with scripted inputs. English notes are embedded in the video.</p>');
+const reels={
+  seven:{
+    title:'Seven Stars Below',poster:'tomb',url:'media/guihang.mp4?v=121',
+    filename:'Seven-Stars-Below-Gameplay-720p.mp4',
+    chapters:[['Mountain pass',0],['East Well',17.4],['Seven coffins',40.4],['Serpent',60.4],['Return',69.4]],
+    note:'In-engine footage from several development builds, captured with scripted inputs. English notes are embedded in the video.'
+  },
+  neon:{
+    title:'NEON DRIFT',poster:'station',url:'media/neon-drift-1.0.3.mp4',
+    filename:'NEON-DRIFT-1.0.3-Gameplay-720p.mp4',
+    chapters:[['Street fight',0],['Protocol',15.35],['Pump station',22.12],['Flood & shock',30.7]],
+    note:'Watch the sluices open. Hacking the transformer sends a shock through the water. Captured in one 1.0.3 playtest with scripted inputs. No audio.'
+  }
+};
+const reelUrls=new Map();
+$('#neonWatch').onclick=()=>showReel('neon');
+async function showReel(key='seven'){
+  const {title,poster,url,filename,chapters,note}=reels[key];
+  openPanel('video',title+' · Gameplay reel',
+    '<div class="cinema"><video playsinline poster="media/'+poster+'.webp?v=125" aria-label="'+title+' gameplay"></video>'+
+    '<div class="loadFilm"><span role="status">Loading gameplay…</span><progress aria-label="Gameplay loading"></progress></div></div>'+
+    '<div class="toolbar" role="group" aria-label="Video chapters">'+chapters.map(([name])=>'<button>'+name+'</button>').join('')+
+    '<a href="'+url+'" download="'+filename+'">Save MP4</a></div><p class="explain">'+note+'</p>');
   const v=panel.querySelector('video'), buttons=$$('#panel button'), load=$('#panel .loadFilm'), meter=load.querySelector('progress');
   const label=load.querySelector('span');
   let chosen=0;
@@ -144,8 +173,8 @@ async function showReel(){
   const signal=controller.signal;
   try{
     // This host returns a whole file to byte-range requests. A local media URL makes every chapter seekable.
-    if(!reelUrl){
-      const response=await fetch('media/guihang.mp4?v=121',{signal});
+    if(!reelUrls.has(key)){
+      const response=await fetch(url,{signal});
       if(!response.ok)throw Error('Missing reel');
       const reader=response.body.getReader(), chunks=[];
       const total=Number(response.headers.get('Content-Length'));
@@ -159,8 +188,10 @@ async function showReel(){
       }
       if(signal.aborted)return;
       if(total>0&&done!==total)throw Error('Incomplete file');
-      reelUrl=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));
+      reelUrls.set(key,URL.createObjectURL(new Blob(chunks,{type:'video/mp4'})));
     }
+    const reelUrl=reelUrls.get(key);
+    if(key==='neon')v.muted=true;
     v.onloadedmetadata=()=>{
       if(signal.aborted)return;
       v.controls=true;load.hidden=true;play();

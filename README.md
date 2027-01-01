@@ -2,7 +2,7 @@
 
 [Open the portfolio](https://zhangzihan051208.github.io/)
 
-- [NEON DRIFT](https://zhangzihan051208.github.io/#neon) · Download the Windows action roguelite demo.
+- [NEON DRIFT](https://zhangzihan051208.github.io/#neon) · [Watch gameplay · 0:38](https://zhangzihan051208.github.io/media/neon-drift-1.0.3.mp4) or download the Windows demo.
 - [Seven Stars Below](https://zhangzihan051208.github.io/#seven-stars-below) · Watch the open-world adventure reel.
 - [Behind the Falls](https://zhangzihan051208.github.io/#behind-the-falls) · Play five puzzle platforming scenes in a browser.
 
