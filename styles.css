@@ -181,3 +181,7 @@ body[data-current=behind-the-falls] h1{max-width:9ch}
   #modal[data-view=play] #gameProgress{grid-area:screen;z-index:1;place-self:center;pointer-events:none}
   #modal[data-view=play] .explain{grid-area:help;display:none}
 }
+.bio .contactLinks{display:flex;align-items:baseline;gap:.45rem 1.15rem;flex-wrap:wrap;margin-top:1rem}
+.bio .contactLinks .email{margin-top:0;max-width:100%}
+.bio .github{white-space:nowrap}
+.bio .contactLinks a:focus-visible{outline:2px solid currentColor;outline-offset:6px}
