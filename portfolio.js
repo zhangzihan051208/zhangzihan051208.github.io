@@ -176,7 +176,7 @@ async function showReel(){
 }
 async function bundle(key,signal){
   const read=async file=>{
-    const r=await fetch('play/'+file+(key==='falls'?'?v=123':'?v=124'),{signal});
+    const r=await fetch('play/'+file+(key==='falls'?'?v=126':'?v=124'),{signal});
     if(!r.ok)throw Error(file+' returned HTTP '+r.status);return r;
   };
   const manifest=await(await read(key+'.json')).json();
@@ -210,7 +210,7 @@ async function bundle(key,signal){
   return bytes;
 }
 let playable,gameTimer,gameListener;
-const directGame='play/direct/index.html?v=123';
+const directGame='play/direct/index.html?v=126';
 function endGameWatch(){
   clearTimeout(gameTimer);
   if(gameListener)window.removeEventListener('message',gameListener);
@@ -239,15 +239,53 @@ function demoFallback(err,step){
   $('#again').onclick=()=>startDemo(false);
 }
 let windowStage=0;
+
+function fallsLabels(){
+  if(modal.dataset.view!=='play')return;
+  const auto=[navigator.language,...(navigator.languages||[])].map(tag=>tag?.toLowerCase().split(/[-_]/)[0]).find(s=>['zh','en','de'].includes(s))||'en';
+  const lang=fallsPref==='auto'?auto:fallsPref;
+  const words={
+    en:['West Falls','Mist Walk','Sluice','Behind the Falls · Browser demo','Use A / D or the arrow keys to move, E to interact and Space to jump. Switching scenes restarts the selected scene.'],
+    de:['Westfall','Nebelsteg','Schleuse','Hinter dem Wasserfall · Browserdemo','Mit A / D oder den Pfeiltasten bewegen, mit E interagieren und mit der Leertaste springen. Beim Wechsel startet die gewählte Szene von vorne.'],
+    zh:['西瀑','雾栈','水闸','飞瀑 · 网页试玩','A / D 或方向键移动，E 互动，空格跳跃。切换场景会从该段起点重新开始。']
+  }[lang];
+  panel.querySelectorAll('.toolbar button').forEach((el,i)=>{el.textContent=words[i];el.lang=lang});
+  textOf('#modalTitle',words[3]);
+  const help=panel.querySelector('.explain');
+  if(help){help.textContent=words[4];help.lang=lang}
+  const iframe=panel.querySelector('iframe');
+  if(iframe)iframe.title=words[3];
+}
+window.addEventListener('languagechange',fallsLabels);
+
+const fallsPrefKey='behind-the-falls.ui.v1';
+let fallsPref='auto';
+const validFallsLang=lang=>['zh','en','de','auto'].includes(lang);
+try{
+  const saved=localStorage.getItem(fallsPrefKey);
+  if(validFallsLang(saved))fallsPref=saved;
+}catch{}
+window.addEventListener('message',e=>{
+  const frame=panel.querySelector('iframe[data-ready=true]');
+  if(!modal.open||!frame||frame.contentWindow!==e.source)return;
+  if(e.data?.kind==='falls-language'&&validFallsLang(e.data.lang)){
+    fallsPref=e.data.lang;fallsLabels();
+    try{localStorage.setItem(fallsPrefKey,fallsPref)}catch{}
+  }
+  if(e.data?.kind==='falls-next'&&windowStage<2&&e.data.from===['westfalls','mistwalk'][windowStage]){
+    panel.querySelectorAll('.toolbar button')[windowStage+1]?.click();
+  }
+});
 function browserGame(initialStage=0){
   const stages=[['West Falls','westfalls'],['Mist Walk','mistwalk'],['Sluice','sluice']];
-  openPanel('play','Behind the Falls · Browser demo','<iframe title="Behind the Falls game" sandbox="allow-scripts" allow="fullscreen; autoplay"></iframe><div class="toolbar">'+stages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><p class="explain">Click inside the game to use the keyboard. A / D to move, Space to jump, E to interact, W / S to climb. At West Falls, press E to turn the wheel. The game interface is in Chinese. Switching scenes resets the demo.</p>');
+  openPanel('play','Behind the Falls · Browser demo','<iframe title="Behind the Falls game" sandbox="allow-scripts" allow="fullscreen; autoplay"></iframe><div class="toolbar">'+stages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><p class="explain">Use A / D or the arrow keys to move, E to interact and Space to jump. Each scene starts fresh. You can switch between English, German and Chinese in the game.</p>');
   const frame=$('#panel iframe');
   const buttons=$$('#panel button');
   function loadStage(i){
     endGameWatch();
     windowStage=i;
     const fresh=frame.cloneNode(false);
+    fresh.name='falls-lang:'+fallsPref;
     const source=playable===directGame?'direct page':'compressed game';
     fresh.dataset.route=playable===directGame?'direct':'compressed';
     const progress=$('#gameProgress');
@@ -264,7 +302,7 @@ function browserGame(initialStage=0){
     fresh.onerror=()=>{if(fresh.isConnected)demoFallback(new Error('Browser blocked the game frame'),source);};
     fresh.onload=()=>{if(fresh.isConnected)fresh.focus()};
     fresh.src=playable+'#'+stages[i][1];
-    $('#panel iframe').replaceWith(fresh);
+    $('#panel iframe').replaceWith(fresh);fallsLabels();modal.scrollTop=0;
     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
   }
   buttons.forEach((b,i)=>b.onclick=()=>loadStage(i));
@@ -280,8 +318,8 @@ async function startDemo(isWindows){
   const signal=controller.signal;
   const title=isWindows?'NEON DRIFT · Windows x64':'Behind the Falls · Browser demo';
   const heading=isWindows?'Chapter One · Flooded District':'West Falls';
-  const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'Use a desktop browser and keyboard. The game opens at the waterfall. Press E to turn the wheel.';
-  openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'The in-game text is in Chinese. Use a current version of Chrome, Edge, Firefox or Safari.')+'</small></div>');
+  const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'Start at West Falls. Press E or tap the action button by the water wheel.';
+  openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'The game follows your browser language. Choose English, German or Chinese in the game.')+'</small></div>');
   try{
     if(!isWindows && typeof DecompressionStream!=='function')throw new Error('DecompressionStream is unavailable in this browser');
     const data=await bundle(isWindows?'neon':'falls',signal);

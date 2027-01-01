@@ -17,7 +17,20 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="media/tomb.webp?v=125" as="image">
 <link rel="stylesheet" href="styles.css?v=123">
-<script src="portfolio.js?v=125" defer></script>
+<script src="portfolio.js?v=126" defer></script>
+
+<style>
+@media (orientation:landscape) and (max-height:540px){
+ #modal[data-view=play]{max-height:96dvh;width:min(1140px,97vw)}
+ #modal[data-view=play] .modalBar{padding:0 6px 0 12px;gap:6px;min-height:40px}
+ #modal[data-view=play] .modalBar h2{font-size:14px;line-height:1.15}
+ #modal[data-view=play] .modalBar button{height:40px;min-height:40px}
+ #modal[data-view=play] #panel iframe:not(:fullscreen){height:calc(96dvh - 90px);max-height:none;aspect-ratio:auto}
+ #modal[data-view=play] .toolbar{padding:4px 8px;gap:6px;flex-wrap:nowrap;justify-content:center}
+ #modal[data-view=play] .toolbar button{min-height:36px;font-size:13px;padding:0 12px}
+ #modal[data-view=play] .explain{display:none}
+}
+</style>
 </head>
 <body>
 <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
