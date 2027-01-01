@@ -176,12 +176,13 @@ async function showReel(){
 }
 async function bundle(key,signal){
   const read=async file=>{
-    const r=await fetch('play/'+file+(key==='falls'?'?v=126':'?v=124'),{signal});
+    const r=await fetch('play/'+file+(key==='falls'?'?v=133':'?v=124'),{signal});
     if(!r.ok)throw Error(file+' returned HTTP '+r.status);return r;
   };
   const manifest=await(await read(key+'.json')).json();
   const bytes=new Uint8Array(manifest.bytes);
   const meter=panel.querySelector('progress'),out=panel.querySelector('output');
+  const labels=key==='falls'?fallsWords[fallsLang()]:null;
   meter.max=manifest.bytes;
   let next=0,done=0;
   async function worker(){
@@ -195,7 +196,8 @@ async function bundle(key,signal){
         const {done:end,value}=await reader.read();
         if(end)break;
         bytes.set(value,offset);offset+=value.byteLength;done+=value.byteLength;meter.value=done;
-        out.textContent='Loading '+(done/1e6).toFixed(1)+' of '+(manifest.bytes/1e6).toFixed(1)+' MB';
+        const mb=(done/1e6).toFixed(1),total=(manifest.bytes/1e6).toFixed(1);
+        out.textContent=labels?labels.loading+' '+mb+' / '+total+' MB':'Loading '+mb+' of '+total+' MB';
       }
       if(offset!==Math.min((i+1)*12*1024*1024,manifest.bytes))throw Error(part+' returned an incomplete response ('+offset+' cumulative bytes)');
     }
@@ -203,14 +205,14 @@ async function bundle(key,signal){
   await Promise.all([worker(),worker(),worker()]);
   if(done!==manifest.bytes)throw Error('Wrong file size');
   if(crypto.subtle){
-    out.textContent='Verifying download…';
+    out.textContent=labels?labels.verifying:'Verifying download…';
     const hash=await crypto.subtle.digest('SHA-256',bytes);
     if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==manifest.sha256)throw Error(key+' failed SHA-256 integrity verification');
   }
   return bytes;
 }
 let playable,gameTimer,gameListener;
-const directGame='play/direct/index.html?v=126';
+const directGame='play/direct/index.html?v=133';
 function endGameWatch(){
   clearTimeout(gameTimer);
   if(gameListener)window.removeEventListener('message',gameListener);
@@ -228,6 +230,7 @@ function demoFallback(err,step){
     return;
   }
   playable=null;
+  resetFallsLabels();
   openPanel('preview','Behind the Falls · Gameplay preview','<img class="demoStill" src="media/falls.webp?v=125" alt="Behind the Falls, the water wheel and the bronze mask"><p class="explain" role="alert">The interactive demo couldn’t start. This is the West Falls puzzle in the game. Turn the wheel to reveal the ledge.</p><div class="toolbar"><button id="stillToggle">Show the hidden ledge</button><button id="again">Try again</button></div>');
   const still=$('.demoStill');
   $('#stillToggle').onclick=()=>{
@@ -239,23 +242,89 @@ function demoFallback(err,step){
   $('#again').onclick=()=>startDemo(false);
 }
 let windowStage=0;
-
-function fallsLabels(){
-  if(modal.dataset.view!=='play')return;
+const fallsStages=['westfalls','mistwalk','sluice','bough','spring'];
+const fallsWords={
+  en:{
+    scenes:['West Falls','Mist Walk','Sluice','The Trunk','Root Hall'],
+    title:'Behind the Falls · Browser demo',
+    turn:'Rotate your phone',
+    detail:'Landscape gives you more room for the controls. The game starts automatically when you turn your phone.',
+    portrait:'Play in portrait',
+    help:'Use A / D or the arrow keys to move, E to interact and Space to jump. Switching scenes restarts the selected scene.',
+    touch:'Move on the left. Tap “Use” on the right. Each scene starts fresh.',
+    intro:'At the water wheel, press E or tap “Use” to turn it.',
+    languages:'The game follows your browser language. Choose English, German or Chinese in the game.',
+    loading:'Loading',verifying:'Verifying download…',
+    opening:'Starting the game…',alternate:'Opening the alternate game page…',
+    close:'Close dialog',full:'Toggle fullscreen'
+  },
+  de:{
+    scenes:['Westfall','Nebelsteg','Schleuse','Stamm','Wurzelhalle'],
+    title:'Hinter dem Wasserfall · Browserdemo',
+    turn:'Handy quer halten',
+    detail:'Im Querformat hast du mehr Platz für die Steuerung. Sobald du dein Handy drehst, startet das Spiel.',
+    portrait:'Im Hochformat spielen',
+    help:'Mit A / D oder den Pfeiltasten bewegen, mit E interagieren und mit der Leertaste springen. Beim Wechsel startet die gewählte Szene von vorne.',
+    touch:'Links bewegen, rechts auf „Aktion“ tippen. Jede Szene beginnt von vorn.',
+    intro:'Drücke am Wasserrad E oder tippe auf „Aktion“, um das Rad zu drehen.',
+    languages:'Das Spiel nutzt die Sprache deines Browsers. Im Spiel kannst du zwischen Deutsch, Englisch und Chinesisch wählen.',
+    loading:'Wird geladen',verifying:'Download wird überprüft…',
+    opening:'Spiel wird gestartet…',alternate:'Alternative Spielseite wird geöffnet…',
+    close:'Schließen',full:'Vollbild umschalten'
+  },
+  zh:{
+    scenes:['西瀑','雾栈','水闸','树干','根厅'],
+    title:'飞瀑 · 网页试玩',
+    turn:'请把手机横过来',
+    detail:'横屏时，两侧的按键有更多空间。转到横屏后，游戏会自动开始。',
+    portrait:'继续竖屏试玩',
+    help:'A / D 或方向键移动，E 互动，空格跳跃。切换场景会从该段起点重新开始。',
+    touch:'左侧移动，右侧点「查」互动。切换场景会从该段起点重新开始。',
+    intro:'在分水轮旁按 E 或点「查」，转动分水轮。',
+    languages:'游戏默认跟随浏览器语言。你可以在游戏中切换中文、英文和德文。',
+    loading:'正在加载',verifying:'正在校验游戏文件…',
+    opening:'正在启动游戏…',alternate:'正在打开备用游戏页面…',
+    close:'关闭',full:'切换全屏'
+  }
+};
+function fallsLang(){
   const auto=[navigator.language,...(navigator.languages||[])].map(tag=>tag?.toLowerCase().split(/[-_]/)[0]).find(s=>['zh','en','de'].includes(s))||'en';
-  const lang=fallsPref==='auto'?auto:fallsPref;
-  const words={
-    en:['West Falls','Mist Walk','Sluice','Behind the Falls · Browser demo','Use A / D or the arrow keys to move, E to interact and Space to jump. Switching scenes restarts the selected scene.'],
-    de:['Westfall','Nebelsteg','Schleuse','Hinter dem Wasserfall · Browserdemo','Mit A / D oder den Pfeiltasten bewegen, mit E interagieren und mit der Leertaste springen. Beim Wechsel startet die gewählte Szene von vorne.'],
-    zh:['西瀑','雾栈','水闸','飞瀑 · 网页试玩','A / D 或方向键移动，E 互动，空格跳跃。切换场景会从该段起点重新开始。']
-  }[lang];
-  panel.querySelectorAll('.toolbar button').forEach((el,i)=>{el.textContent=words[i];el.lang=lang});
-  textOf('#modalTitle',words[3]);
-  const help=panel.querySelector('.explain');
-  if(help){help.textContent=words[4];help.lang=lang}
-  const iframe=panel.querySelector('iframe');
-  if(iframe)iframe.title=words[3];
+  return fallsPref==='auto'?auto:fallsPref;
 }
+function fallsLabels(){
+  const view=modal.dataset.view;
+  if(!modal.open||(!['rotate','play'].includes(view)&&!panel.querySelector('.fallsLoading')))return;
+  const lang=fallsLang(), words=fallsWords[lang];
+  modal.lang=lang;
+  textOf('#modalTitle',words.title);
+  $('#exit').setAttribute('aria-label',words.close);
+  $('#full').setAttribute('aria-label',words.full);
+  if(view==='download'){
+    textOf('.fallsLoading h3',words.scenes[0]);
+    textOf('.fallsLoading p',words.intro);
+    textOf('.fallsLoading small',words.languages);
+    $('.fallsLoading progress').setAttribute('aria-label',words.loading);
+    return;
+  }
+  if(view==='rotate'){
+    textOf('#rotateTitle',words.turn);
+    textOf('#rotateDetail',words.detail);
+    textOf('#playPortrait',words.portrait);
+    return;
+  }
+  panel.querySelectorAll('.toolbar button').forEach((el,i)=>{el.textContent=words.scenes[i];el.lang=lang});
+  const help=panel.querySelector('.explain');
+  if(help){help.textContent=matchMedia('(pointer:coarse)').matches?words.touch:words.help;help.lang=lang}
+  const iframe=panel.querySelector('iframe');
+  if(iframe)iframe.title=words.title;
+}
+function resetFallsLabels(){
+  if(!modal.hasAttribute('lang'))return;
+  modal.removeAttribute('lang');
+  $('#exit').setAttribute('aria-label','Close dialog');
+  $('#full').setAttribute('aria-label','Toggle fullscreen');
+}
+modal.addEventListener('close',resetFallsLabels);
 window.addEventListener('languagechange',fallsLabels);
 
 const fallsPrefKey='behind-the-falls.ui.v1';
@@ -272,13 +341,13 @@ window.addEventListener('message',e=>{
     fallsPref=e.data.lang;fallsLabels();
     try{localStorage.setItem(fallsPrefKey,fallsPref)}catch{}
   }
-  if(e.data?.kind==='falls-next'&&windowStage<2&&e.data.from===['westfalls','mistwalk'][windowStage]){
+  if(e.data?.kind==='falls-next'&&windowStage<fallsStages.length-1&&e.data.from===fallsStages[windowStage]){
     panel.querySelectorAll('.toolbar button')[windowStage+1]?.click();
   }
 });
 function browserGame(initialStage=0){
-  const stages=[['West Falls','westfalls'],['Mist Walk','mistwalk'],['Sluice','sluice']];
-  openPanel('play','Behind the Falls · Browser demo','<iframe title="Behind the Falls game" sandbox="allow-scripts" allow="fullscreen; autoplay"></iframe><div class="toolbar">'+stages.map(([label])=>'<button>'+label+'</button>').join('')+'</div><p class="explain">Use A / D or the arrow keys to move, E to interact and Space to jump. Each scene starts fresh. You can switch between English, German and Chinese in the game.</p>');
+  const words=fallsWords[fallsLang()];
+  openPanel('play',words.title,'<iframe title="Behind the Falls game" sandbox="allow-scripts" allow="fullscreen; autoplay"></iframe><div class="toolbar">'+fallsStages.map((id,i)=>'<button data-stage="'+id+'">'+words.scenes[i]+'</button>').join('')+'</div><p class="explain"></p>');
   const frame=$('#panel iframe');
   const buttons=$$('#panel button');
   function loadStage(i){
@@ -290,10 +359,11 @@ function browserGame(initialStage=0){
     fresh.dataset.route=playable===directGame?'direct':'compressed';
     const progress=$('#gameProgress');
     progress.hidden=false;
-    progress.textContent=playable===directGame?'Opening the alternate game page…':'Starting the game…';
+    const labels=fallsWords[fallsLang()];
+    progress.textContent=playable===directGame?labels.alternate:labels.opening;
     gameListener=e=>{
       if(e.source!==fresh.contentWindow || !modal.open || !fresh.isConnected)return;
-      if(e.data?.kind==='falls-ready' && e.data.stage==='#'+stages[i][1]){
+      if(e.data?.kind==='falls-ready' && e.data.stage==='#'+fallsStages[i]){
         progress.hidden=true;fresh.dataset.ready='true';fresh.focus();endGameWatch();
       }else if(e.data?.kind==='falls-error')demoFallback(new Error(String(e.data.reason).slice(0,200)),source+' initialization failed');
     };
@@ -301,7 +371,7 @@ function browserGame(initialStage=0){
     gameTimer=setTimeout(()=>demoFallback(new Error('No ready message from the scene within 50 seconds'),source+' timeout'),50000);
     fresh.onerror=()=>{if(fresh.isConnected)demoFallback(new Error('Browser blocked the game frame'),source);};
     fresh.onload=()=>{if(fresh.isConnected)fresh.focus()};
-    fresh.src=playable+'#'+stages[i][1];
+    fresh.src=playable+'#'+fallsStages[i];
     $('#panel iframe').replaceWith(fresh);fallsLabels();modal.scrollTop=0;
     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
   }
@@ -312,14 +382,52 @@ function browserGame(initialStage=0){
   panel.insertBefore(progress,frame);
   loadStage(initialStage);
 }
-async function startDemo(isWindows){
+function suggestLandscape(){
+  // Only watch the prompt. Rotation during play must preserve the live frame.
+  controller?.abort();
+  controller=new AbortController();
+  const {signal}=controller;
+  const enter=()=>{
+    if(signal.aborted||!modal.open||modal.dataset.view!=='rotate')return;
+    controller.abort();
+    startDemo(false,true);
+  };
+  openPanel('rotate',fallsWords[fallsLang()].title,`
+    <section class="rotateCard" aria-labelledby="rotateTitle">
+      <img src="media/falls.webp?v=125" alt="" width="1920" height="1080">
+      <div class="rotateCopy">
+        <svg viewBox="0 0 84 54" aria-hidden="true">
+          <g opacity=".65"><rect x="4" y="6" width="23" height="42" rx="4"/><path d="M13 43h5"/></g>
+          <path d="M33 8q18 0 22 13m-7-4 7 4 4-7"/>
+          <rect x="37" y="27" width="43" height="23" rx="4"/><path d="M75 36v5"/>
+        </svg>
+        <h3 id="rotateTitle"></h3>
+        <p id="rotateDetail"></p>
+        <button id="playPortrait" aria-describedby="rotateDetail"></button>
+      </div>
+    </section>`);
+  fallsLabels();
+  $('#playPortrait').onclick=enter;
+  window.addEventListener('resize',()=>{if(innerWidth>innerHeight)enter()},{signal});
+}
+async function startDemo(isWindows,portraitAccepted=false){
+  if(!isWindows&&!portraitAccepted&&navigator.maxTouchPoints>0&&
+    matchMedia('(pointer:coarse) and (hover:none) and (orientation:portrait) and (max-width:760px)').matches){
+    suggestLandscape();
+    return;
+  }
   if(!isWindows){windowStage=0;if(playable){browserGame();return}}
   controller?.abort();controller=new AbortController();
   const signal=controller.signal;
-  const title=isWindows?'NEON DRIFT · Windows x64':'Behind the Falls · Browser demo';
-  const heading=isWindows?'Chapter One · Flooded District':'West Falls';
-  const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'Start at West Falls. Press E or tap the action button by the water wheel.';
-  openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'The game follows your browser language. Choose English, German or Chinese in the game.')+'</small></div>');
+  const title=isWindows?'NEON DRIFT · Windows x64':fallsWords[fallsLang()].title;
+  const heading=isWindows?'Chapter One · Flooded District':'';
+  const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'';
+  openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'')+'</small></div>');
+  if(!isWindows){
+    $('#panel .dl').classList.add('fallsLoading');
+    fallsLabels();
+    textOf('#status output',fallsWords[fallsLang()].loading+'…');
+  }
   try{
     if(!isWindows && typeof DecompressionStream!=='function')throw new Error('DecompressionStream is unavailable in this browser');
     const data=await bundle(isWindows?'neon':'falls',signal);
@@ -329,7 +437,7 @@ async function startDemo(isWindows){
       $('#status').innerHTML='<p>Your download is ready. If it did not start, use the button below.</p><a class="primary" download="Neon-Drift-Demo-Windows-x64.zip">'+svg('windows')+'Save ZIP · '+Math.round(data.length/1e6)+' MB</a>';
       const a=$('#status a');a.href=activeUrl;a.click();
     }else{
-      $('#status output').textContent='Opening the game…';
+      $('#status output').textContent=fallsWords[fallsLang()].opening;
       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
       const html=await new Response(stream).blob();if(signal.aborted)return;
       if(!html.size)throw new Error('Gzip decompression produced an empty page');

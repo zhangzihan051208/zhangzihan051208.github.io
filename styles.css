@@ -132,3 +132,52 @@ body[data-current=behind-the-falls] h1{max-width:9ch}
 #gameProgress{padding:9px 20px;font-size:.95rem;color:var(--gold)}
 .demoStill{width:100%;aspect-ratio:16/9;object-fit:contain;max-height:58dvh;margin-bottom:16px}
 #modal[data-view=preview] .explain{padding-bottom:0}
+
+/* Behind the Falls. The portrait invitation precedes the game download. */
+#modal[data-view=rotate]{width:min(440px,93vw);max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#modal[data-view=rotate] .modalBar{padding:6px 6px 6px 16px}
+#modal[data-view=rotate] .modalBar h2{font-size:.92rem;line-height:1.26}
+.rotateCard img{width:100%;height:min(52vw,28dvh,236px);object-fit:cover;object-position:50% 62%;border-block:1px solid #e3c38745}
+.rotateCopy{text-align:center;padding:clamp(14px,3dvh,26px) clamp(16px,5vw,25px) clamp(18px,3.8dvh,32px);background:radial-gradient(ellipse at top,#19332f,transparent 76%)}
+.rotateCopy svg{display:block;color:var(--gold);width:clamp(58px,9dvh,78px);height:auto;margin:0 auto 12px;stroke-width:2}
+#rotateTitle{font:400 clamp(1.55rem,7.8vw,2rem)/1.18 var(--serif);text-wrap:balance}
+#rotateDetail{margin:10px auto 20px;max-width:34ch;font-size:.96rem;line-height:1.48;color:#c9d6d2;text-wrap:pretty}
+#playPortrait{min-height:46px;padding:8px 20px;border-radius:6px;border:1px solid #efcc86aa;color:var(--gold);font-size:.96rem;font-weight:600;touch-action:manipulation}
+#playPortrait:is(:active,:hover){background:#f2ce8b15;border-color:var(--gold)}
+@media(max-height:610px){
+  .rotateCard img{height:20dvh}
+  .rotateCopy{padding-block:12px 16px}
+  .rotateCopy svg{width:48px;margin-bottom:8px}
+  #rotateDetail{margin:8px auto 14px;font-size:.91rem}
+}
+
+/* Keep the embedded viewport portrait, so the game places its controls below the scene. */
+@media(pointer:coarse) and (orientation:portrait) and (max-width:760px){
+  #modal[open][data-view=play]{display:flex;flex-direction:column;width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  #modal[data-view=play] .modalBar{padding:4px 5px 4px 12px;gap:4px}
+  #modal[data-view=play] .modalBar h2{font-size:.9rem;line-height:1.25}
+  #modal[data-view=play] #panel{flex:1;display:flex;flex-direction:column}
+  #modal[data-view=play] #panel iframe:not(:fullscreen){aspect-ratio:auto;flex:1;max-height:none;min-height:max(101vw,calc(56vw + 280px))}
+  #modal[data-view=play] .toolbar{gap:5px;padding:8px}
+  #modal[data-view=play] .toolbar button{min-height:42px;padding:0 4px;flex:1 1 27%;font-size:.85rem;white-space:nowrap;touch-action:manipulation}
+  #modal[data-view=play] .explain{padding:0 12px 8px;text-align:center;line-height:1.35;font-size:.82rem}
+}
+/* One row of scene switches and window controls leaves room for both touch pads. */
+@media(orientation:landscape) and (min-width:500px) and (max-height:540px){
+  #modal[open][data-view=play]{
+    width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"switches controls" "screen screen" "help help";
+  }
+  #modal[data-view=play] #panel{display:contents}
+  #modal[data-view=play] .modalBar{grid-area:controls;padding:0 3px 0 0}
+  #modal[data-view=play] .modalBar h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #modal[data-view=play] .modalBar button{width:42px;min-height:44px}
+  #modal[data-view=play] .toolbar{grid-area:switches;flex-wrap:nowrap;gap:4px;padding:4px 6px}
+  #modal[data-view=play] .toolbar button{flex:1 1 auto;padding:0 3px;min-height:40px;font-size:clamp(12px,2.1vw,14px);white-space:nowrap;touch-action:manipulation}
+  #modal[data-view=play] .toolbar [aria-pressed=true]{background:#f2ce8b12}
+  #modal[data-view=play] #panel iframe:not(:fullscreen){grid-area:screen;min-height:0;min-width:0;height:100%;max-height:none;aspect-ratio:auto}
+  #modal[data-view=play] #gameProgress{grid-area:screen;z-index:1;place-self:center;pointer-events:none}
+  #modal[data-view=play] .explain{grid-area:help;display:none}
+}
