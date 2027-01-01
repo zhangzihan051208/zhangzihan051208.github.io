@@ -176,7 +176,7 @@ async function showReel(){
 }
 async function bundle(key,signal){
   const read=async file=>{
-    const r=await fetch('play/'+file+(key==='falls'?'?v=133':'?v=124'),{signal});
+    const r=await fetch('play/'+file+(key==='falls'?'?v=133':'?v=135'),{signal});
     if(!r.ok)throw Error(file+' returned HTTP '+r.status);return r;
   };
   const manifest=await(await read(key+'.json')).json();
@@ -419,7 +419,7 @@ async function startDemo(isWindows,portraitAccepted=false){
   if(!isWindows){windowStage=0;if(playable){browserGame();return}}
   controller?.abort();controller=new AbortController();
   const signal=controller.signal;
-  const title=isWindows?'NEON DRIFT · Windows x64':fallsWords[fallsLang()].title;
+  const title=isWindows?'NEON DRIFT 1.0.3 · Windows x64':fallsWords[fallsLang()].title;
   const heading=isWindows?'Chapter One · Flooded District':'';
   const note=isWindows?'Extract the whole ZIP, then run <strong>NeonDrift.exe</strong> inside the NeonDrift folder. Choose English or Chinese in Settings.':'';
   openPanel('download',title,'<div class="dl"><h3>'+heading+'</h3><p>'+note+'</p><div id="status"><progress value="0" max="1" aria-label="Download progress"></progress><output>Preparing files…</output></div><small>'+(isWindows?'WASD to move, mouse to aim, left click to shoot, right click for melee. Space to dash, R to reload, F to hack, E to interact.':'')+'</small></div>');
@@ -434,7 +434,7 @@ async function startDemo(isWindows,portraitAccepted=false){
     if(signal.aborted)return;
     if(isWindows){
       activeUrl=URL.createObjectURL(new Blob([data],{type:'application/zip'}));
-      $('#status').innerHTML='<p>Your download is ready. If it did not start, use the button below.</p><a class="primary" download="Neon-Drift-Demo-Windows-x64.zip">'+svg('windows')+'Save ZIP · '+Math.round(data.length/1e6)+' MB</a>';
+      $('#status').innerHTML='<p>Your download is ready. If it did not start, use the button below.</p><a class="primary" download="Neon-Drift-Demo-1.0.3-Windows-x64.zip">'+svg('windows')+'Save ZIP · '+Math.round(data.length/1e6)+' MB</a>';
       const a=$('#status a');a.href=activeUrl;a.click();
     }else{
       $('#status output').textContent=fallsWords[fallsLang()].opening;
